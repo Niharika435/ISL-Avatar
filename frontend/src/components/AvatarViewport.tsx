@@ -1,16 +1,23 @@
+
 import { useEffect, useRef, useState } from "react";
+import { AVATAR_URL } from "../config";
+import { loadAvatar } from "../three/avatarLoader";
 import { Viewport } from "../three/Viewport";
 import { isWebGLAvailable } from "../three/webgl";
 
-/** The large area where the 3D avatar is shown (PRD FR-029). */
+type AvatarStatus = "loading" | "ready" | "error";
+
+/** The large area where the 3D avatar is shown (PRD FR-019, FR-029, FR-030). */
 export default function AvatarViewport() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglSupported] = useState(isWebGLAvailable);
+  const [status, setStatus] = useState<AvatarStatus>("loading");
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !webglSupported) return;
 
+    let cancelled = false;
     let viewport: Viewport | null = null;
     try {
       viewport = new Viewport(container);
@@ -19,17 +26,49 @@ export default function AvatarViewport() {
       console.error("Avatar viewport failed to start:", err);
     }
 
-    return () => viewport?.dispose();
+    const activeViewport = viewport;
+    if (activeViewport) {
+      loadAvatar(AVATAR_URL)
+        .then((avatar) => {
+          if (cancelled) return;
+          activeViewport.setAvatar(avatar);
+          setStatus("ready");
+        })
+        .catch((err: unknown) => {
+          console.error("Avatar failed to load:", err);
+          if (!cancelled) setStatus("error");
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      viewport?.dispose();
+    };
   }, [webglSupported]);
 
   return (
     <section aria-label="Avatar viewport" className="avatar-viewport">
       <div ref={containerRef} className="avatar-canvas" />
+
+      <p role="status" aria-live="polite" className="avatar-status">
+        {status === "loading" && webglSupported && "Loading avatar…"}
+        {status === "ready" && "Avatar ready."}
+      </p>
+
       {!webglSupported && (
         <p role="alert" className="avatar-error">
           The 3D avatar could not start because this browser does not support WebGL. Try a current Chrome, Edge,
           Firefox or Safari, then reload the page.
         </p>
+      )}
+
+      {webglSupported && status === "error" && (
+        <div role="alert" className="avatar-error">
+          <p>The avatar could not be loaded.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Reload page
+          </button>
+        </div>
       )}
     </section>
   );

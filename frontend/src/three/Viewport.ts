@@ -1,6 +1,6 @@
 import * as THREE from "three";
+import type { LoadedAvatar } from "../types/avatar";
 import { PLACEHOLDER_NAME, createCamera, createScene } from "./sceneSetup";
-
 /**
  * Owns the WebGL renderer and the render loop for one container element.
  * Call start() to begin drawing and dispose() to clean everything up.
@@ -28,7 +28,11 @@ export class Viewport {
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
   }
-
+    /** Shows the loaded avatar in the scene and removes the placeholder shape. */
+  setAvatar(avatar: LoadedAvatar): void {
+    this.removePlaceholder();
+    this.scene.add(avatar.model);
+  }
   start(): void {
     this.clock.start();
     this.renderer.setAnimationLoop(this.tick);
@@ -51,7 +55,14 @@ export class Viewport {
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
-
+  private removePlaceholder(): void {
+    const placeholder = this.scene.getObjectByName(PLACEHOLDER_NAME);
+    if (placeholder instanceof THREE.Mesh) {
+      placeholder.removeFromParent();
+      placeholder.geometry.dispose();
+      (placeholder.material as THREE.Material).dispose();
+    }
+  }
   private readonly tick = (): void => {
     const delta = this.clock.getDelta();
     const placeholder = this.scene.getObjectByName(PLACEHOLDER_NAME);
