@@ -1,0 +1,1 @@
+"""Sequencer: turns a gloss list into an ordered, timed playlist of animation clips."""

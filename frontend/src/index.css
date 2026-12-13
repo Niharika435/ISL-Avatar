@@ -10,6 +10,42 @@ h1 {
   margin: 0 0 1rem;
 }
 
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+/* Desktop: controls on the left, avatar on the right. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) 2fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.layout-avatar {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.sequence-panel {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* Mobile layout */
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .layout-avatar,
+  .sequence-panel {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
 .avatar-viewport {
   position: relative;
   width: 100%;
@@ -24,19 +60,6 @@ h1 {
   height: 100%;
 }
 
-.avatar-error {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 1rem;
-  background: #fff3f3;
-  color: #8a1c1c;
-  text-align: center;
-}
-
 .avatar-status {
   position: absolute;
   left: 0.75rem;
@@ -47,22 +70,101 @@ h1 {
 }
 
 .avatar-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 1rem;
+  background: #fff3f3;
+  color: #8a1c1c;
+  text-align: center;
 }
 
-.avatar-error button {
+.avatar-error button,
+.sequence-panel button,
+.sequence-panel select,
+.sequence-panel input {
   font-size: 1rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
 }
 
-.avatar-controls {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.5rem;
+.sequence-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
-.avatar-controls button {
-  font-size: 1rem;
-  padding: 0.5rem 1rem;
+.sequence-panel input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sequence-panel button:focus-visible,
+.sequence-panel select:focus-visible,
+.sequence-panel input:focus-visible {
+  outline: 3px solid #1a5fd0;
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #b26a00;
+  background: #fff7e6;
+  color: #4d3000;
+}
+
+.panel-error {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #a11;
+  background: #fff3f3;
+  color: #6b1111;
+}
+
+.panel-error p {
+  margin: 0 0 0.5rem;
+}
+
+.gloss-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gloss-list li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+}
+
+.gloss-list li.current {
+  background: #e3efff;
+  font-weight: 600;
+}
+
+.gloss-list li.missing {
+  background: #fff3f3;
+  color: #6b1111;
+}
+
+.gloss-list .marker {
+  width: 1.2rem;
+  flex: none;
+}
+
+.sequence-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.playback-status {
+  margin: 0;
+  min-height: 1.5rem;
 }

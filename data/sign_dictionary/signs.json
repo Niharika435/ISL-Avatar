@@ -1,6 +1,5 @@
-
 {
-  "_note": "PLACEHOLDER ENTRIES ONLY. These map test names to generic clips of the temporary test avatar. They are NOT ISL signs. Replace with expert-validated signs.",
+  "_note": "PLACEHOLDER ENTRIES ONLY. These map test names to generic clips of the temporary test avatar. They are NOT ISL signs and must never be shown as ISL. Replace with expert-validated signs.",
   "signs": [
     {
       "id": "test_wave",
@@ -56,6 +55,72 @@
       "validated": false,
       "validated_by": null,
       "region_notes": "Placeholder. Generic dance from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_jump",
+      "gloss": "TEST_JUMP",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Jump",
+      "duration_ms": 708,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic jump from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_walk",
+      "gloss": "TEST_WALK",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Walking",
+      "duration_ms": 958,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic walk from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_run",
+      "gloss": "TEST_RUN",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Running",
+      "duration_ms": 958,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic run from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_sit",
+      "gloss": "TEST_SIT",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Sitting",
+      "duration_ms": 417,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic sit from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_stand",
+      "gloss": "TEST_STAND",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Standing",
+      "duration_ms": 417,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic stand from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_idle",
+      "gloss": "TEST_IDLE",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Idle",
+      "duration_ms": 3333,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic idle pose from the test avatar. Not an ISL sign."
     }
   ]
 }
