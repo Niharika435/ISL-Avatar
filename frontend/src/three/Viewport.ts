@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { LoadedAvatar } from "../types/avatar";
+import { AnimationPlayer } from "./animationPlayer";
 import { PLACEHOLDER_NAME, createCamera, createScene } from "./sceneSetup";
+
 /**
  * Owns the WebGL renderer and the render loop for one container element.
  * Call start() to begin drawing and dispose() to clean everything up.
@@ -12,6 +14,7 @@ export class Viewport {
   private readonly resizeObserver: ResizeObserver;
   private readonly clock = new THREE.Clock();
   private readonly container: HTMLElement;
+  private player: AnimationPlayer | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -28,11 +31,20 @@ export class Viewport {
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
   }
-    /** Shows the loaded avatar in the scene and removes the placeholder shape. */
+
+  /** Shows the loaded avatar in the scene and removes the placeholder shape. */
   setAvatar(avatar: LoadedAvatar): void {
     this.removePlaceholder();
+    this.player?.dispose();
     this.scene.add(avatar.model);
+    this.player = new AnimationPlayer(avatar.model, avatar.clips);
   }
+
+  /** Plays a named clip on the avatar once. Returns false if there is no avatar or no such clip. */
+  playClip(name: string): boolean {
+    return this.player?.play(name) ?? false;
+  }
+
   start(): void {
     this.clock.start();
     this.renderer.setAnimationLoop(this.tick);
@@ -44,6 +56,8 @@ export class Viewport {
 
   dispose(): void {
     this.stop();
+    this.player?.dispose();
+    this.player = null;
     this.resizeObserver.disconnect();
     this.scene.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
@@ -55,6 +69,7 @@ export class Viewport {
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
+
   private removePlaceholder(): void {
     const placeholder = this.scene.getObjectByName(PLACEHOLDER_NAME);
     if (placeholder instanceof THREE.Mesh) {
@@ -63,8 +78,10 @@ export class Viewport {
       (placeholder.material as THREE.Material).dispose();
     }
   }
+
   private readonly tick = (): void => {
     const delta = this.clock.getDelta();
+    this.player?.update(delta);
     const placeholder = this.scene.getObjectByName(PLACEHOLDER_NAME);
     if (placeholder) placeholder.rotation.y += delta * 0.8; // proves the render loop is running
     this.renderer.render(this.scene, this.camera);
