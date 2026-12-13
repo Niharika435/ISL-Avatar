@@ -1,0 +1,1 @@
+"""Sign dictionary: the data that links a gloss to a sign record and its animation clip."""

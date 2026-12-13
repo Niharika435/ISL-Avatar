@@ -1,0 +1,61 @@
+
+{
+  "_note": "PLACEHOLDER ENTRIES ONLY. These map test names to generic clips of the temporary test avatar. They are NOT ISL signs. Replace with expert-validated signs.",
+  "signs": [
+    {
+      "id": "test_wave",
+      "gloss": "TEST_WAVE",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Wave",
+      "duration_ms": 1833,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic wave from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_yes",
+      "gloss": "TEST_YES",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Yes",
+      "duration_ms": 1667,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic head nod from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_no",
+      "gloss": "TEST_NO",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "No",
+      "duration_ms": 1667,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic head shake from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_thumbs_up",
+      "gloss": "TEST_THUMBS_UP",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "ThumbsUp",
+      "duration_ms": 1583,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic thumbs-up from the test avatar. Not an ISL sign."
+    },
+    {
+      "id": "test_dance",
+      "gloss": "TEST_DANCE",
+      "contexts": ["test"],
+      "category": "placeholder",
+      "animation_clip": "Dance",
+      "duration_ms": 3333,
+      "validated": false,
+      "validated_by": null,
+      "region_notes": "Placeholder. Generic dance from the test avatar. Not an ISL sign."
+    }
+  ]
+}
