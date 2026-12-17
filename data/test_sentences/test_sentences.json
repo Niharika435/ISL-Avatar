@@ -1,0 +1,19 @@
+{
+  "note": "Reference set for PRD AC-03. Test-only entries use placeholder signs. College sentences await expert-approved ISL glosses.",
+  "sentences": [
+    {"id": "t01", "text": "Wave.", "expected_glosses": ["TEST_WAVE"], "reference": "test_only"},
+    {"id": "t02", "text": "Please wave and then thumbs up!", "expected_glosses": ["TEST_WAVE", "TEST_THUMBS_UP"], "reference": "test_only"},
+    {"id": "t03", "text": "Yes, no, yes?", "expected_glosses": ["TEST_YES", "TEST_YES", "TEST_NO"], "reference": "test_only"},
+    {"id": "t04", "text": "Sit down, then run.", "expected_glosses": ["TEST_RUN", "TEST_SIT"], "reference": "test_only"},
+    {"id": "t05", "text": "Hop and stroll", "expected_glosses": ["TEST_JUMP", "TEST_WALK"], "reference": "test_only"},
+    {"id": "t06", "text": "Stand up and DANCE!", "expected_glosses": ["TEST_STAND", "TEST_DANCE"], "reference": "test_only"},
+    {"id": "c01", "text": "I need help.", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c02", "text": "Where is the classroom?", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c03", "text": "I need to meet the professor.", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c04", "text": "When is the assignment due?", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c05", "text": "I have an exam tomorrow.", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c06", "text": "Where is the library?", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c07", "text": "I need water.", "expected_glosses": null, "reference": "awaiting_expert"},
+    {"id": "c08", "text": "I am not feeling well.", "expected_glosses": null, "reference": "awaiting_expert"}
+  ]
+}

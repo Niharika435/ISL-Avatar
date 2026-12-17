@@ -1,0 +1,28 @@
+{
+  "note": "Development-only grammar rules. Not validated ISL grammar.",
+  "schema_version": 1,
+  "status": "test_only",
+  "validated_by": null,
+  "drop_words": [
+    "a",
+    "an",
+    "the",
+    "please",
+    "and",
+    "then"
+  ],
+  "reorder": [
+    {
+      "id": "test_run_first",
+      "type": "move_to_front",
+      "glosses": ["TEST_RUN"],
+      "description": "Development test: move RUN to the front."
+    },
+    {
+      "id": "test_no_last",
+      "type": "move_to_end",
+      "glosses": ["TEST_NO"],
+      "description": "Development test: move NO to the end."
+    }
+  ]
+}

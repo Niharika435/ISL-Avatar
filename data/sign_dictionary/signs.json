@@ -1,126 +1,136 @@
 {
-  "_note": "PLACEHOLDER ENTRIES ONLY. These map test names to generic clips of the temporary test avatar. They are NOT ISL signs and must never be shown as ISL. Replace with expert-validated signs.",
   "signs": [
-    {
-      "id": "test_wave",
-      "gloss": "TEST_WAVE",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Wave",
-      "duration_ms": 1833,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic wave from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_yes",
-      "gloss": "TEST_YES",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Yes",
-      "duration_ms": 1667,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic head nod from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_no",
-      "gloss": "TEST_NO",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "No",
-      "duration_ms": 1667,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic head shake from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_thumbs_up",
-      "gloss": "TEST_THUMBS_UP",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "ThumbsUp",
-      "duration_ms": 1583,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic thumbs-up from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_dance",
-      "gloss": "TEST_DANCE",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Dance",
-      "duration_ms": 3333,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic dance from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_jump",
-      "gloss": "TEST_JUMP",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Jump",
-      "duration_ms": 708,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic jump from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_walk",
-      "gloss": "TEST_WALK",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Walking",
-      "duration_ms": 958,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic walk from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_run",
-      "gloss": "TEST_RUN",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Running",
-      "duration_ms": 958,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic run from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_sit",
-      "gloss": "TEST_SIT",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Sitting",
-      "duration_ms": 417,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic sit from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_stand",
-      "gloss": "TEST_STAND",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Standing",
-      "duration_ms": 417,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic stand from the test avatar. Not an ISL sign."
-    },
-    {
-      "id": "test_idle",
-      "gloss": "TEST_IDLE",
-      "contexts": ["test"],
-      "category": "placeholder",
-      "animation_clip": "Idle",
-      "duration_ms": 3333,
-      "validated": false,
-      "validated_by": null,
-      "region_notes": "Placeholder. Generic idle pose from the test avatar. Not an ISL sign."
-    }
-  ]
+  {
+    "id": "test_wave",
+    "gloss": "TEST_WAVE",
+    "phrase_variants": ["wave"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Wave",
+    "duration_ms": 1833,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_yes",
+    "gloss": "TEST_YES",
+    "phrase_variants": ["yes"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Yes",
+    "duration_ms": 1667,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_no",
+    "gloss": "TEST_NO",
+    "phrase_variants": ["no"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "No",
+    "duration_ms": 1667,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_thumbs_up",
+    "gloss": "TEST_THUMBS_UP",
+    "phrase_variants": ["thumbs up"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "ThumbsUp",
+    "duration_ms": 1583,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_dance",
+    "gloss": "TEST_DANCE",
+    "phrase_variants": ["dance"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Dance",
+    "duration_ms": 3333,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_jump",
+    "gloss": "TEST_JUMP",
+    "phrase_variants": ["jump"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Jump",
+    "duration_ms": 708,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_walk",
+    "gloss": "TEST_WALK",
+    "phrase_variants": ["walk"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Walking",
+    "duration_ms": 958,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_run",
+    "gloss": "TEST_RUN",
+    "phrase_variants": ["run"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Running",
+    "duration_ms": 958,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_sit",
+    "gloss": "TEST_SIT",
+    "phrase_variants": ["sit", "sit down"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Sitting",
+    "duration_ms": 417,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_stand",
+    "gloss": "TEST_STAND",
+    "phrase_variants": ["stand", "stand up"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Standing",
+    "duration_ms": 417,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  },
+  {
+    "id": "test_idle",
+    "gloss": "TEST_IDLE",
+    "phrase_variants": ["idle"],
+    "contexts": ["test"],
+    "category": "placeholder",
+    "animation_clip": "Idle",
+    "duration_ms": 3333,
+    "validated": false,
+    "validated_by": null,
+    "region_notes": "Generic robot clip, not ISL."
+  }
+ ]
 }

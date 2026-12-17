@@ -1,25 +1,36 @@
-"""Creates the FastAPI application."""
+
+"""Creates the FastAPI application (PRD Section 12 API sketch, plus POST /sequence)."""
 
 import logging
 from collections.abc import Collection
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import ALLOWED_ORIGINS, TRANSITION_MS
+from app.asr.service import ASRService
+from app.core.config import (
+    ALLOWED_AUDIO_TYPES,
+    ALLOWED_ORIGINS,
+    MAX_AUDIO_BYTES,
+    MAX_GLOSSES,
+    TRANSITION_MS,
+)
+from app.isl.translator import TranslationResult, Translator
 from app.sequencer.models import SequencePlan
 from app.sequencer.sequencer import build_sequence
 from app.signs.dictionary import SignDictionary
 from app.signs.models import SignRecord
 
-from .schemas import SequenceRequest
+from .schemas import GlossRequest, SequenceRequest
 
-logger = logging.getLogger("isl.sequence")
+logger = logging.getLogger("isl.api")
 
 
 def create_app(
     dictionary: SignDictionary,
     available_clips: Collection[str],
+    translator: Translator,
+    asr_service: ASRService,
 ) -> FastAPI:
     app = FastAPI(title="ISL Avatar Communication Assistant API")
 
@@ -30,9 +41,82 @@ def create_app(
         allow_headers=["Content-Type"],
     )
 
+    @app.post("/transcribe")
+    async def transcribe(request: Request) -> dict[str, object]:
+        content_type = (
+            request.headers.get("content-type", "")
+            .split(";")[0]
+            .strip()
+            .lower()
+        )
+
+        if content_type not in ALLOWED_AUDIO_TYPES:
+            raise HTTPException(
+                status_code=415,
+                detail="Unsupported audio format.",
+            )
+
+        content_length = request.headers.get("content-length")
+
+        if content_length:
+            try:
+                if int(content_length) > MAX_AUDIO_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Audio file is too large.",
+                    )
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid content length.",
+                ) from exc
+
+        audio_data = bytearray()
+
+        async for chunk in request.stream():
+            audio_data.extend(chunk)
+
+            if len(audio_data) > MAX_AUDIO_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Audio file is too large.",
+                )
+
+        if not asr_service.ready:
+            raise HTTPException(
+                status_code=503,
+                detail="Speech recognition is not ready yet. Please try again shortly.",
+            )
+
+        try:
+            result = asr_service.transcribe(bytes(audio_data))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=str(exc),
+            ) from exc
+        except RuntimeError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail=str(exc),
+            ) from exc
+
+        return {
+            "text": result.text,
+            "language": result.language,
+            "confidence": result.confidence,
+            "low_confidence": result.low_confidence,
+        }
+
     @app.get("/health")
     def health() -> dict[str, object]:
-        return {"status": "ok", "sign_count": len(dictionary)}
+        return {
+            "status": "ok",
+            "sign_count": len(dictionary),
+            "asr_ready": asr_service.ready,
+            "asr_loading": asr_service.loading,
+            "asr_error": asr_service.error,
+        }
 
     @app.get("/signs", response_model=list[SignRecord])
     def list_signs() -> list[SignRecord]:
@@ -45,9 +129,33 @@ def create_app(
     @app.get("/signs/{sign_id}", response_model=SignRecord)
     def get_sign(sign_id: str) -> SignRecord:
         record = dictionary.get_by_id(sign_id)
+
         if record is None:
-            raise HTTPException(status_code=404, detail="No such sign.")
+            raise HTTPException(
+                status_code=404,
+                detail="No such sign.",
+            )
+
         return record
+
+    @app.post("/gloss", response_model=TranslationResult)
+    def gloss(request: GlossRequest) -> TranslationResult:
+        result = translator.translate(request.text)
+
+        if len(result.items) > MAX_GLOSSES:
+            raise HTTPException(
+                status_code=422,
+                detail="The sentence is too long to translate at once. Try a shorter one.",
+            )
+
+        logger.info(
+            "gloss built: items=%d unknown=%d dropped=%d",
+            len(result.items),
+            len(result.unknown_words),
+            len(result.dropped_words),
+        )
+
+        return result
 
     @app.post("/sequence", response_model=SequencePlan)
     def sequence(request: SequenceRequest) -> SequencePlan:
@@ -63,6 +171,7 @@ def create_app(
             len(plan.items),
             plan.missing_count,
         )
+
         return plan
 
     return app

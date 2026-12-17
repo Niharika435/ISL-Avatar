@@ -1,14 +1,13 @@
-import avatarUrl from "../../avatar/test-avatar.glb?url";
-
-/** Central place for app-wide constants. */
 export const APP_NAME = "ISL Avatar Communication Assistant";
 
-/** Temporary test avatar, not an ISL avatar. */
-export const AVATAR_URL: string = avatarUrl;
+/** Avatar model served from the frontend public directory. */
+export const AVATAR_URL = "/models/test-avatar.glb";
 
-/** Demo glosses: placeholders, NOT ISL signs. */
-export const DEMO_GLOSSES =
-  "TEST_WAVE TEST_YES TEST_NO TEST_THUMBS_UP";
+/** Available playback speeds. */
+export const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-/** Playback speeds offered in the UI. */
-export const SPEED_OPTIONS = [0.25, 0.5, 1, 1.5] as const;
+/** Example sentence shown in the text box. Placeholder signs, NOT ISL. */
+export const DEMO_TEXT = "Please wave and then thumbs up!";
+
+/** Example gloss list. Placeholders, NOT ISL. */
+export const DEMO_GLOSSES = "TEST_WAVE TEST_YES TEST_NO TEST_THUMBS_UP";
