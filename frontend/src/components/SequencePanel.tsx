@@ -1,9 +1,10 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { DEMO_GLOSSES, DEMO_TEXT, SPEED_OPTIONS } from "../config";
 import {
   ApiError,
   fetchGloss,
+  fetchHealth,
   fetchSequence,
   transcribeAudio,
 } from "../services/api";
@@ -30,7 +31,35 @@ const REASON_TEXT = {
   no_animation: "sign has no animation",
 } as const;
 
-function playButtonLabel(snapshot: PlaybackSnapshot | null): string {
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+
+const AUDIO_TYPES: Record<string, string> = {
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  webm: "audio/webm",
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  m4a: "audio/mp4",
+  mp4: "audio/mp4",
+  aac: "audio/aac",
+  flac: "audio/flac",
+};
+
+const ALLOWED_AUDIO_TYPES = new Set([
+  "audio/wav",
+  "audio/x-wav",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/aac",
+  "audio/flac",
+]);
+
+function playButtonLabel(
+  snapshot: PlaybackSnapshot | null,
+): string {
   switch (snapshot?.state) {
     case "playing":
       return "Pause";
@@ -45,7 +74,10 @@ function playButtonLabel(snapshot: PlaybackSnapshot | null): string {
 
 function describeItem(item: PlanItem): string {
   if (item.status === "missing") {
-    const reason = item.reason ? REASON_TEXT[item.reason] : "unsupported";
+    const reason = item.reason
+      ? REASON_TEXT[item.reason]
+      : "unsupported";
+
     return `No validated sign for ${item.gloss} (${reason}). It is skipped.`;
   }
 
@@ -60,11 +92,15 @@ export default function SequencePanel({
   const [mode, setMode] = useState<InputMode>("text");
   const [textInput, setTextInput] = useState(DEMO_TEXT);
   const [glossInput, setGlossInput] = useState(DEMO_GLOSSES);
+
   const [translation, setTranslation] =
     useState<TranslationResult | null>(null);
+
   const [plan, setPlan] = useState<SequencePlan | null>(null);
+
   const [snapshot, setSnapshot] =
     useState<PlaybackSnapshot | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,16 +114,177 @@ export default function SequencePanel({
   } = useAudioRecorder();
 
   const [transcribing, setTranscribing] = useState(false);
+
   const [transcriptionInfo, setTranscriptionInfo] =
     useState<string | null>(null);
 
+  // Whisper readiness state.
+  const [asrReady, setAsrReady] = useState(false);
+  const [asrLoading, setAsrLoading] = useState(false);
+  const [asrError, setAsrError] = useState<string | null>(null);
+
+  // Uploaded audio state.
+  const [uploadedAudio, setUploadedAudio] =
+    useState<Blob | null>(null);
+
+  const [uploadedAudioName, setUploadedAudioName] =
+    useState("");
+
+  const [audioSelectionError, setAudioSelectionError] =
+    useState(false);
+
+  // Subscribe to avatar playback.
   useEffect(() => {
     if (!viewport) return;
+
     return viewport.subscribePlayback(setSnapshot);
   }, [viewport]);
 
+  // Check Whisper readiness immediately and every five seconds.
+  useEffect(() => {
+    let active = true;
+    let controller: AbortController | null = null;
+
+    async function checkHealth() {
+      controller?.abort();
+
+      const currentController = new AbortController();
+      controller = currentController;
+
+      try {
+        const health = await fetchHealth(
+          currentController.signal,
+        );
+
+        if (!active) return;
+
+        setAsrReady(health.asr_ready);
+        setAsrLoading(health.asr_loading);
+        setAsrError(health.asr_error);
+      } catch (err) {
+        if (!active || currentController.signal.aborted) {
+          return;
+        }
+
+        setAsrReady(false);
+        setAsrLoading(false);
+
+        setAsrError(
+          err instanceof Error
+            ? err.message
+            : "Could not check speech recognition status.",
+        );
+      }
+    }
+
+    void checkHealth();
+
+    const interval = window.setInterval(() => {
+      void checkHealth();
+    }, 5000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      controller?.abort();
+    };
+  }, []);
+
+  // Start a new microphone recording.
+  async function handleStartRecording() {
+    setError(null);
+    setNotice(null);
+    setTranscriptionInfo(null);
+
+    setUploadedAudio(null);
+    setUploadedAudioName("");
+    setAudioSelectionError(false);
+
+    await startRecording();
+  }
+
+  // Validate and select an uploaded audio file.
+  function handleAudioUpload(
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setError(null);
+    setNotice(null);
+    setTranscriptionInfo(null);
+
+    setAudioSelectionError(false);
+    setUploadedAudio(null);
+    setUploadedAudioName("");
+
+    if (file.size === 0) {
+      setAudioSelectionError(true);
+      setError("The selected audio file is empty.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_AUDIO_BYTES) {
+      setAudioSelectionError(true);
+      setError(
+        "Audio file is too large. Maximum size is 10 MB.",
+      );
+      event.target.value = "";
+      return;
+    }
+
+    const extension = file.name
+      .split(".")
+      .pop()
+      ?.toLowerCase();
+
+    const reportedType = file.type.toLowerCase();
+
+    const detectedType = ALLOWED_AUDIO_TYPES.has(
+      reportedType,
+    )
+      ? reportedType
+      : extension
+        ? AUDIO_TYPES[extension] ?? ""
+        : "";
+
+    if (!ALLOWED_AUDIO_TYPES.has(detectedType)) {
+      setAudioSelectionError(true);
+
+      setError(
+        "Unsupported audio format. Choose WAV, MP3, WEBM, OGG, M4A, AAC, or FLAC.",
+      );
+
+      event.target.value = "";
+      return;
+    }
+
+    setUploadedAudio(
+      new Blob([file], { type: detectedType }),
+    );
+
+    setUploadedAudioName(file.name);
+  }
+
+  // Convert recorded or uploaded audio into English text.
   async function handleTranscribe() {
-    if (!audio) return;
+    const selectedAudio = uploadedAudio ?? audio;
+
+    if (!selectedAudio || audioSelectionError) {
+      return;
+    }
+
+    if (!asrReady) {
+      setError(
+        asrLoading
+          ? "Speech recognition is still loading. Please wait."
+          : asrError ??
+              "Speech recognition is currently unavailable.",
+      );
+      return;
+    }
 
     setTranscribing(true);
     setError(null);
@@ -95,7 +292,7 @@ export default function SequencePanel({
     setTranscriptionInfo(null);
 
     try {
-      const result = await transcribeAudio(audio);
+      const result = await transcribeAudio(selectedAudio);
 
       setTextInput(result.text);
       setTranslation(null);
@@ -111,7 +308,7 @@ export default function SequencePanel({
         setTranscriptionInfo(
           `Speech recognized successfully. Language: ${
             result.language
-          }. Confidence: ${Math.round(
+          }. Approximate confidence: ${Math.round(
             result.confidence * 100,
           )}%.`,
         );
@@ -120,13 +317,14 @@ export default function SequencePanel({
       setError(
         err instanceof ApiError
           ? err.message
-          : "Could not transcribe the recording. Please try again.",
+          : "Could not transcribe the audio. Please try again.",
       );
     } finally {
       setTranscribing(false);
     }
   }
 
+  // Translate text or build a sequence from glosses.
   async function handleBuild() {
     if (!viewport) return;
 
@@ -177,6 +375,7 @@ export default function SequencePanel({
 
       if (mode === "text") {
         const result = await fetchGloss(text);
+
         setTranslation(result);
 
         if (result.glosses.length === 0) {
@@ -193,6 +392,7 @@ export default function SequencePanel({
       }
 
       const newPlan = await fetchSequence(glosses);
+
       setPlan(newPlan);
 
       const loaded = viewport.loadSequence(newPlan.items);
@@ -213,6 +413,7 @@ export default function SequencePanel({
       }
     } catch (err) {
       setPlan(null);
+
       setError(
         err instanceof ApiError
           ? err.message
@@ -259,6 +460,10 @@ export default function SequencePanel({
   const buildLabel =
     mode === "text" ? "Translate and play" : "Build and play";
 
+  const hasSelectedAudio =
+    (uploadedAudio !== null || audio !== null) &&
+    !audioSelectionError;
+
   return (
     <section
       aria-label="Sign sequence"
@@ -268,8 +473,8 @@ export default function SequencePanel({
 
       <p className="notice">
         Every sign here is{" "}
-        <strong>an unvalidated placeholder</strong> using generic
-        animations of a test robot. These are{" "}
+        <strong>an unvalidated placeholder</strong> using
+        generic animations of a test robot. These are{" "}
         <strong>not ISL signs</strong>.
       </p>
 
@@ -296,49 +501,94 @@ export default function SequencePanel({
           Glosses (developer)
         </label>
       </fieldset>
+
       {mode === "text" && (
-  <div className="audio-recorder">
-    <h3>Speak your sentence</h3>
+        <div className="audio-recorder">
+          <h3>Speech input</h3>
 
-    <button
-      type="button"
-      onClick={() => void startRecording()}
-      disabled={recording || transcribing || busy}
-    >
-      {recording ? "Recording..." : "Start recording"}
-    </button>
+          <p role="status">
+            {asrReady
+              ? "Speech recognition is ready."
+              : asrLoading
+                ? "Speech recognition model is loading. Please wait..."
+                : asrError
+                  ? `Speech recognition unavailable: ${asrError}`
+                  : "Checking speech recognition status..."}
+          </p>
 
-    {recording && (
-      <button type="button" onClick={stopRecording}>
-        Stop recording
-      </button>
-    )}
+          <h4>Record using microphone</h4>
 
-    {audio && !recording && (
-      <button
-        type="button"
-        onClick={() => void handleTranscribe()}
-        disabled={transcribing || busy}
-      >
-        {transcribing ? "Transcribing..." : "Convert speech to text"}
-      </button>
-    )}
+          <button
+            type="button"
+            onClick={() => void handleStartRecording()}
+            disabled={
+              recording ||
+              transcribing ||
+              busy ||
+              !asrReady
+            }
+          >
+            {recording ? "Recording..." : "Start recording"}
+          </button>
 
-    {recordingError && (
-      <p role="alert">{recordingError}</p>
-    )}
+          {recording && (
+            <button
+              type="button"
+              onClick={stopRecording}
+            >
+              Stop recording
+            </button>
+          )}
 
-    {transcriptionInfo && (
-      <p role="status">{transcriptionInfo}</p>
-    )}
+          {recording && (
+            <p role="status">
+              Recording in progress. Maximum duration: 30
+              seconds.
+            </p>
+          )}
 
-    {recording && (
-      <p role="status">
-        Recording in progress. Maximum duration: 30 seconds.
-      </p>
-    )}
-  </div>
-)}
+          {recordingError && (
+            <p role="alert">{recordingError}</p>
+          )}
+
+          <h4>Or upload an audio file</h4>
+
+          <input
+            type="file"
+            accept=".wav,.mp3,.webm,.ogg,.oga,.m4a,.mp4,.aac,.flac,audio/*"
+            disabled={
+              recording ||
+              transcribing ||
+              busy
+            }
+            onChange={handleAudioUpload}
+          />
+
+          {uploadedAudioName && (
+            <p>Selected file: {uploadedAudioName}</p>
+          )}
+
+          {hasSelectedAudio && (
+            <button
+              type="button"
+              onClick={() => void handleTranscribe()}
+              disabled={
+                transcribing ||
+                busy ||
+                !asrReady
+              }
+            >
+              {transcribing
+                ? "Transcribing..."
+                : "Convert speech to text"}
+            </button>
+          )}
+
+          {transcriptionInfo && (
+            <p role="status">{transcriptionInfo}</p>
+          )}
+        </div>
+      )}
 
       {mode === "text" ? (
         <>

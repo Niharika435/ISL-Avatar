@@ -1,28 +1,72 @@
 
-import { useRef, useState } from "react";
-
-
+import { useEffect, useRef, useState } from "react";
 
 export function useAudioRecorder() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(false);
 
   const [recording, setRecording] = useState(false);
   const [audio, setAudio] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function clearTimer() {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }
 
   function stopTracks() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
   }
 
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+
+      clearTimer();
+
+      const recorder = recorderRef.current;
+
+      if (recorder) {
+        // Prevent callbacks from updating state after unmount.
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        recorder.onerror = null;
+
+        if (recorder.state !== "inactive") {
+          try {
+            recorder.stop();
+          } catch {
+            // The recorder may already have stopped.
+          }
+        }
+      }
+
+      recorderRef.current = null;
+      chunksRef.current = [];
+      stopTracks();
+    };
+  }, []);
+
   async function startRecording() {
+    if (recording || recorderRef.current?.state === "recording") {
+      return;
+    }
+
     setError(null);
     setAudio(null);
 
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      !window.MediaRecorder
+    ) {
       setError("Audio recording is not supported by this browser.");
       return;
     }
@@ -31,6 +75,12 @@ const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
       });
+
+      // The component may have unmounted while permission was pending.
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
 
       streamRef.current = stream;
 
@@ -54,40 +104,72 @@ const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
       };
 
       recorder.onstop = () => {
-	if (timerRef.current) clearTimeout(timerRef.current);
+        clearTimer();
+
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || "application/octet-stream",
         });
 
-        setAudio(blob);
-        setRecording(false);
+        chunksRef.current = [];
+        recorderRef.current = null;
         stopTracks();
+
+        if (mountedRef.current) {
+          setAudio(blob);
+          setRecording(false);
+        }
       };
 
       recorder.onerror = () => {
-	if (timerRef.current) clearTimeout(timerRef.current);
-        setError("Recording failed. Please try again.");
-        setRecording(false);
+        clearTimer();
+
+        recorder.onstop = null;
+        recorderRef.current = null;
+        chunksRef.current = [];
+
         stopTracks();
+
+        if (mountedRef.current) {
+          setError("Recording failed. Please try again.");
+          setRecording(false);
+        }
       };
 
       recorder.start();
+
       setRecording(true);
-	timerRef.current = setTimeout(() => {
-  if (recorder.state === "recording") {
-    recorder.stop();
-  }
-}, 30_000);
+
+      timerRef.current = setTimeout(() => {
+        if (recorder.state === "recording") {
+          recorder.stop();
+        }
+      }, 30_000);
     } catch {
+      clearTimer();
       stopTracks();
-      setError("Microphone access was denied or unavailable.");
-      setRecording(false);
+
+      if (mountedRef.current) {
+        setError("Microphone access was denied or unavailable.");
+        setRecording(false);
+      }
     }
   }
 
   function stopRecording() {
-    if (recorderRef.current?.state === "recording") {
-      recorderRef.current.stop();
+    const recorder = recorderRef.current;
+
+    if (recorder?.state === "recording") {
+      try {
+        recorder.stop();
+      } catch {
+        clearTimer();
+        stopTracks();
+
+        if (mountedRef.current) {
+          setError("Could not stop the recording. Please try again.");
+          setRecording(false);
+        }
+      }
     }
   }
 

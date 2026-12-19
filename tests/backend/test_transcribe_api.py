@@ -109,3 +109,23 @@ def test_health_reports_asr_status(api_client):
     assert response.json()["asr_ready"] is True
     assert response.json()["asr_loading"] is False
     assert response.json()["asr_error"] is None
+def test_transcribe_rate_limit_blocks_excess_requests(api_client):
+    client, service = api_client
+
+    for _ in range(10):
+        response = client.post(
+            "/transcribe",
+            content=b"fake audio data",
+            headers={"Content-Type": "audio/wav"},
+        )
+        assert response.status_code == 200
+
+    response = client.post(
+        "/transcribe",
+        content=b"fake audio data",
+        headers={"Content-Type": "audio/wav"},
+    )
+
+    assert response.status_code == 429
+    assert "Retry-After" in response.headers
+    assert len(service.transcribe_calls) == 10
