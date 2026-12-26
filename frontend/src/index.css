@@ -18,7 +18,7 @@ h2 {
 /* Desktop: controls on the left, avatar on the right. */
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 1fr) 2fr;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
   gap: 1rem;
   align-items: start;
 }
@@ -26,6 +26,7 @@ h2 {
 .layout-avatar {
   grid-column: 2;
   grid-row: 1;
+  min-width: 0;
 }
 
 .sequence-panel {
@@ -36,7 +37,7 @@ h2 {
 /* Mobile layout */
 @media (max-width: 800px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .layout-avatar,
@@ -60,12 +61,23 @@ h2 {
   height: 100%;
 }
 
+/*
+ * The WebGL canvas must be sized by CSS. Without this its on-screen size is its
+ * pixel buffer size (CSS size x devicePixelRatio), which made the layout grow
+ * without limit on scaled displays and pushed the avatar off screen.
+ */
+.avatar-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .avatar-status {
   position: absolute;
   left: 0.75rem;
   bottom: 0.5rem;
   margin: 0;
-  color: #e6e9f2;
+  color: #333a4d;
   font-size: 1rem;
 }
 
@@ -216,4 +228,82 @@ h2 {
 
 .mapping-report .panel-error {
   margin: 0;
+}
+/* Keep the avatar on screen while scrolling to the sign list and controls. */
+@media (min-width: 801px) {
+  .layout-avatar {
+    position: sticky;
+    top: 8px;
+    align-self: start;
+  }
+}
+
+/* ---------- Presentation theme ---------- */
+:root {
+  color-scheme: light;
+  --ink: #1d2433;
+  --muted: #5b6478;
+  --line: #dde1ea;
+  --accent: #2453c9;
+}
+
+body {
+  background: #eef1f7;
+  color: var(--ink);
+  padding: 1rem 1.5rem;
+}
+
+.app-header { margin-bottom: 1rem; }
+.app-header h1 { margin: 0; }
+.app-header p, .hint { margin: 0.25rem 0 0; color: var(--muted); }
+
+.app-footer {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+details.card:not([open]) { display: block; }
+.card summary { cursor: pointer; font-weight: 600; }
+.card h3, .card h4 { margin: 0.25rem 0 0; font-size: 1rem; }
+.card p { margin: 0; }
+.landmark-test-panel { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.avatar-viewport {
+  height: 75vh;
+  border: 1px solid var(--line);
+  background: #f1f3f5;
+}
+
+.sequence-panel button {
+  border: 1px solid #b8bdc9;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sequence-panel button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sequence-panel button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.sequence-panel input[type="text"],
+.sequence-panel select {
+  border: 1px solid #b8bdc9;
+  border-radius: 6px;
 }

@@ -1,4 +1,3 @@
-
 """Creates the FastAPI application (PRD Section 12 API sketch, plus POST /sequence)."""
 
 import logging
@@ -25,6 +24,7 @@ from app.sequencer.models import SequencePlan
 from app.sequencer.sequencer import build_sequence
 from app.signs.dictionary import SignDictionary
 from app.signs.models import SignRecord
+from app.signs.landmark_service import list_landmark_signs, load_sign_landmarks
 
 from .schemas import GlossRequest, SequenceRequest
 
@@ -54,14 +54,12 @@ def create_app(
 
     @app.post("/transcribe")
     async def transcribe(request: Request) -> dict[str, object]:
-        # Identify the client using the connection address.
         client_ip = (
             request.client.host
             if request.client is not None
             else "unknown"
         )
 
-        # Apply the sliding-window rate limit.
         now = time.monotonic()
 
         with rate_limit_lock:
@@ -93,7 +91,6 @@ def create_app(
 
             timestamps.append(now)
 
-        # Validate the uploaded audio content type.
         content_type = (
             request.headers.get("content-type", "")
             .split(";")[0]
@@ -107,7 +104,6 @@ def create_app(
                 detail="Unsupported audio format.",
             )
 
-        # Validate the declared content length, if provided.
         content_length = request.headers.get("content-length")
 
         if content_length:
@@ -123,7 +119,6 @@ def create_app(
                     detail="Invalid content length.",
                 ) from exc
 
-        # Read the request body with a streaming size limit.
         audio_data = bytearray()
 
         async for chunk in request.stream():
@@ -135,7 +130,6 @@ def create_app(
                     detail="Audio file is too large.",
                 )
 
-        # Check whether the Whisper model is ready.
         if not asr_service.ready:
             raise HTTPException(
                 status_code=503,
@@ -145,7 +139,6 @@ def create_app(
                 ),
             )
 
-        # Decode and transcribe the audio.
         try:
             result = asr_service.transcribe(bytes(audio_data))
 
@@ -199,6 +192,27 @@ def create_app(
             )
 
         return record
+
+    @app.get("/landmarks")
+    def list_landmarks() -> dict[str, list[str]]:
+        return {"signs": list_landmark_signs()}
+
+    @app.get("/landmarks/{sign_name}")
+    def get_landmarks(sign_name: str) -> dict[str, object]:
+        try:
+            return load_sign_landmarks(sign_name)
+
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
+
+        except FileNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail=str(exc),
+            ) from exc
 
     @app.post("/gloss", response_model=TranslationResult)
     def gloss(request: GlossRequest) -> TranslationResult:

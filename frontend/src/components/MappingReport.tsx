@@ -45,8 +45,8 @@ export default function MappingReport({ translation }: MappingReportProps) {
 
       {translation.unknown_words.length > 0 && (
         <p className="panel-error">
-          Outside the supported vocabulary: <strong>{list(translation.unknown_words)}</strong>. These have no sign and are
-          skipped. Nothing is guessed.
+          Not in the text dictionary: <strong>{list(translation.unknown_words)}</strong>. Each is still looked up in the
+          ISL500 data by its exact name. Nothing is guessed.
         </p>
       )}
     </section>

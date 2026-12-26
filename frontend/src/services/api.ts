@@ -2,7 +2,7 @@
 import type { TranscriptionResult } from "../types/speech";
 import type { SequencePlan } from "../types/sequence";
 import type { TranslationResult } from "../types/translation";
-
+import type { SignLandmarks } from "../types/landmarks";
 export class ApiError extends Error {}
 
 export interface ApiHealth {
@@ -243,4 +243,80 @@ export async function transcribeAudio(
   }
 
   return data as unknown as TranscriptionResult;
+}
+export async function fetchLandmarks(
+  signName: string,
+  signal?: AbortSignal,
+): Promise<SignLandmarks> {
+  let response: Response;
+
+  try {
+    response = await fetch(
+      `/api/landmarks/${encodeURIComponent(signName)}`,
+      { method: "GET", signal },
+    );
+  } catch {
+    throw new ApiError(
+      "Could not reach the sign server. Check that the backend is running.",
+    );
+  }
+
+  if (response.status === 404) {
+    throw new ApiError(`No landmark data found for ${signName}.`);
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      `Landmark request failed (HTTP ${response.status}).`,
+    );
+  }
+
+  const data = await readJson(response);
+
+  if (
+    !isObject(data) ||
+    data.source !== "mmpose" ||
+    typeof data.sign !== "string" ||
+    typeof data.frames !== "number" ||
+    !Array.isArray(data.body) ||
+    !Array.isArray(data.left_hand) ||
+    !Array.isArray(data.right_hand)
+  ) {
+    throw new ApiError("The sign server returned invalid landmark data.");
+  }
+
+  return data as unknown as SignLandmarks;
+}
+
+/** Names of every sign that has landmark data. */
+export async function fetchLandmarkCatalog(
+  signal?: AbortSignal,
+): Promise<string[]> {
+  let response: Response;
+
+  try {
+    response = await fetch("/api/landmarks", { method: "GET", signal });
+  } catch {
+    throw new ApiError(
+      "Could not reach the sign server. Check that the backend is running.",
+    );
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      `Could not list the dataset signs (HTTP ${response.status}). Restart the backend if it was just updated.`,
+    );
+  }
+
+  const data = await readJson(response);
+
+  if (
+    !isObject(data) ||
+    !Array.isArray(data.signs) ||
+    !data.signs.every((name) => typeof name === "string")
+  ) {
+    throw new ApiError("The sign server returned an invalid sign list.");
+  }
+
+  return data.signs as string[];
 }

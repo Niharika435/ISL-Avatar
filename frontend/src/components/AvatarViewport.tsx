@@ -1,4 +1,7 @@
+
 import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+
 import { AVATAR_URL } from "../config";
 import { loadAvatar } from "../three/avatarLoader";
 import { Viewport } from "../three/Viewport";
@@ -30,6 +33,7 @@ export default function AvatarViewport({
       viewport.start();
     } catch (err) {
       console.error("Avatar viewport failed to start:", err);
+      setStatus("error");
     }
 
     const activeViewport = viewport;
@@ -40,13 +44,28 @@ export default function AvatarViewport({
           if (cancelled) return;
 
           activeViewport.setAvatar(avatar);
+
+          let hasSkinnedMesh = false;
+
+          avatar.model.traverse((object) => {
+            if (object instanceof THREE.SkinnedMesh) hasSkinnedMesh = true;
+          });
+
+          if (!hasSkinnedMesh) {
+            console.error("No skinned mesh found in the avatar.");
+            setStatus("error");
+            return;
+          }
+
           setStatus("ready");
           onViewportReady?.(activeViewport);
         })
         .catch((err: unknown) => {
           console.error("Avatar failed to load:", err);
 
-          if (!cancelled) setStatus("error");
+          if (!cancelled) {
+            setStatus("error");
+          }
         });
     }
 
@@ -58,11 +77,21 @@ export default function AvatarViewport({
   }, [webglSupported, onViewportReady]);
 
   return (
-    <section aria-label="Avatar viewport" className="avatar-viewport">
+    <section
+      aria-label="Avatar viewport"
+      className="avatar-viewport"
+    >
       <div ref={containerRef} className="avatar-canvas" />
 
-      <p role="status" aria-live="polite" className="avatar-status">
-        {status === "loading" && webglSupported && "Loading avatar…"}
+      <p
+        role="status"
+        aria-live="polite"
+        className="avatar-status"
+      >
+        {status === "loading" &&
+          webglSupported &&
+          "Loading avatar…"}
+
         {status === "ready" && "Avatar ready."}
       </p>
 
@@ -77,6 +106,7 @@ export default function AvatarViewport({
       {webglSupported && status === "error" && (
         <div role="alert" className="avatar-error">
           <p>The avatar could not be loaded.</p>
+
           <button
             type="button"
             onClick={() => window.location.reload()}

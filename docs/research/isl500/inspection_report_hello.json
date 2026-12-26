@@ -1,0 +1,298 @@
+{
+  "root": "C:\\dev\\ISL-Avatar\\data\\isl500",
+  "totals": {
+    "h5": 20,
+    "npy": 20,
+    "mp4": 5
+  },
+  "signs_found": [
+    "drink_session201_clip002",
+    "eat_session64_clip025",
+    "father_session123_clip000",
+    "food_session108_clip023",
+    "go_session99_clip013",
+    "good_session80_clip001",
+    "goodmorning_session168_clip027",
+    "goodnight_session84_clip005",
+    "hello_session101_clip021",
+    "help_session91_clip025",
+    "house_session164_clip000",
+    "i_session3_clip019",
+    "mother_session102_clip021",
+    "no_session61_clip000",
+    "please_session128_clip002",
+    "school_session242_clip012",
+    "thankyou_session238_clip001",
+    "water_session234_clip021",
+    "yes_session105_clip014",
+    "you_session225_clip027"
+  ],
+  "signs_inspected": [
+    "hello_session101_clip021"
+  ],
+  "signs": {
+    "hello_session101_clip021": {
+      "files": {
+        "h5": [
+          "Hello__session101__clip021.h5"
+        ],
+        "npy": [
+          "Hello__session101__clip021.npy"
+        ],
+        "mp4": [
+          "Hello__session101__clip021.mp4"
+        ]
+      },
+      "warnings": [
+        "h5: 160 landmark frames but the video has 172.",
+        "npy: 160 landmark frames but the video has 172."
+      ],
+      "h5": {
+        "file": "Hello__session101__clip021.h5",
+        "size_bytes": 21621,
+        "structure": {
+          "format": "hdf5",
+          "attrs": {
+            "native_fps": 30.0,
+            "num_frames": 160,
+            "shape": "(160, 2, 21, 3)",
+            "target_fps": 30.0
+          },
+          "items": [
+            {
+              "path": "intermediate",
+              "kind": "dataset",
+              "shape": [
+                160,
+                2,
+                21,
+                3
+              ],
+              "dtype": "float32",
+              "attrs": {}
+            }
+          ]
+        },
+        "loaded": {
+          "source": "mediapipe",
+          "layout": "mediapipe_two_hands_21x2",
+          "frames": 160,
+          "channels": [
+            "x",
+            "y",
+            "score"
+          ],
+          "units_guess": "normalized",
+          "fps_in_file": null,
+          "groups": {
+            "hand_0": {
+              "points": 21,
+              "frames": 160,
+              "present_pct": 0.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 100.0,
+              "confident_frames_pct": 0.0,
+              "score_range": [
+                0.0,
+                0.0
+              ]
+            },
+            "hand_1": {
+              "points": 21,
+              "frames": 160,
+              "present_pct": 26.9,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 73.1,
+              "x_range": [
+                0.261,
+                0.53
+              ],
+              "y_range": [
+                -0.023,
+                0.562
+              ],
+              "confident_frames_pct": 0.0,
+              "score_range": [
+                -0.076,
+                0.024
+              ]
+            }
+          }
+        },
+        "notes": [
+          "Used the only numeric dataset, 'intermediate'.",
+          "Recognized the ISL500 'intermediate' structure: (frames, 2 hand tracks, 21 landmarks, channels). Tracks are labelled hand_0 and hand_1; anatomical left/right assignment has NOT been established.",
+          "Third value always lies in [0, 1], so it is treated as a confidence score. It could also be depth. Verify."
+        ],
+        "hand_check": {
+          "checked": false,
+          "reason": "needs body wrists, shoulders and both hand groups"
+        }
+      },
+      "npy": {
+        "file": "Hello__session101__clip021.npy",
+        "size_bytes": 255488,
+        "structure": {
+          "format": "npy",
+          "pickled": false,
+          "shape": [
+            160,
+            133,
+            3
+          ],
+          "dtype": "float32"
+        },
+        "loaded": {
+          "source": "mmpose",
+          "layout": "coco_wholebody_133",
+          "frames": 160,
+          "channels": [
+            "x",
+            "y",
+            "z"
+          ],
+          "units_guess": "pixels",
+          "fps_in_file": null,
+          "groups": {
+            "body": {
+              "points": 17,
+              "frames": 160,
+              "present_pct": 100.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 0.0,
+              "x_range": [
+                -31.088,
+                2137.114
+              ],
+              "y_range": [
+                -661.296,
+                2151.901
+              ]
+            },
+            "feet": {
+              "points": 6,
+              "frames": 160,
+              "present_pct": 100.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 0.0,
+              "x_range": [
+                -31.088,
+                2135.343
+              ],
+              "y_range": [
+                -81.747,
+                2151.901
+              ]
+            },
+            "face": {
+              "points": 68,
+              "frames": 160,
+              "present_pct": 100.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 0.0,
+              "x_range": [
+                1067.303,
+                1614.829
+              ],
+              "y_range": [
+                119.2,
+                629.349
+              ]
+            },
+            "left_hand": {
+              "points": 21,
+              "frames": 160,
+              "present_pct": 100.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 0.0,
+              "x_range": [
+                366.032,
+                2137.114
+              ],
+              "y_range": [
+                -687.091,
+                2151.901
+              ]
+            },
+            "right_hand": {
+              "points": 21,
+              "frames": 160,
+              "present_pct": 100.0,
+              "nan_point_pct": 0.0,
+              "exact_zero_point_pct": 0.0,
+              "x_range": [
+                193.583,
+                1467.48
+              ],
+              "y_range": [
+                -462.47,
+                1894.512
+              ]
+            }
+          }
+        },
+        "notes": [
+          "Group order for coco_wholebody_133 is ASSUMED from the toolkit's usual convention (see layouts.py).",
+          "Third value is treated as z (depth)."
+        ],
+        "hand_check": {
+          "checked": true,
+          "assumed_left_right_shoulder_widths": [
+            0.0,
+            0.067
+          ],
+          "swapped_left_right_shoulder_widths": [
+            1.969,
+            2.062
+          ],
+          "verdict": "supports the assumed layout and left/right assignment"
+        }
+      },
+      "video": {
+        "file": "Hello__session101__clip021.mp4",
+        "readable": true,
+        "width": 2560,
+        "height": 1440,
+        "fps": 29.60990669436379,
+        "frames": 172,
+        "frames_estimated": false,
+        "duration_seconds": 5.412,
+        "codec": "hevc"
+      },
+      "comparison": {
+        "a": "mediapipe:mediapipe_two_hands_21x2",
+        "b": "mmpose:coco_wholebody_133",
+        "frames": [
+          160,
+          160
+        ],
+        "frame_count_equal": true,
+        "frames_compared": 160,
+        "hand_detection_agreement": {},
+        "wrist_paths": {
+          "compared": false,
+          "reason": "could not locate shoulders and wrists in both sources"
+        }
+      },
+      "hand_check_with_aspect": {
+        "h5": {
+          "checked": false,
+          "reason": "needs body wrists, shoulders and both hand groups"
+        },
+        "npy": {
+          "checked": true,
+          "assumed_left_right_shoulder_widths": [
+            0.0,
+            0.067
+          ],
+          "swapped_left_right_shoulder_widths": [
+            1.969,
+            2.062
+          ],
+          "verdict": "supports the assumed layout and left/right assignment"
+        }
+      }
+    }
+  },
+  "incomplete_signs": {}
+}

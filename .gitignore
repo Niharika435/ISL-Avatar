@@ -1,10 +1,52 @@
-node_modules/
-dist/
-.venv/
-__pycache__/
-*.pyc
-.env
-models/*
-!models/.gitkeep
-.DS_Store
+# Backup folders
+backup-before-claude-fix/
+frontend-src-before-merge/
+
+# Temporary inspection files
+isl500_inspection.txt
+phase4_backend_actual.txt
+phase4_frontend_actual.txt
+phase5_files.txt
+phase5_tree.txt
+
+# Temporary scripts
+inspect_isl500.py
+inspect_landmark_values.py
+visualize_isl500.py
+find_isl500_remote.py
+
+# Dataset utility archive
+isl500_pose_tools.zip
+
+# Duplicate or experimental folder - exclude only if confirmed unnecessary
+# Python cache folders
+**/__pycache__/
 .pytest_cache/
+
+# Full ISL500 dataset - keep locally, do not upload
+/data/isl500/
+
+# Temporary files
+*.pyc
+*.pyo
+# Duplicate documentation
+
+# Duplicate avatar model
+
+# Generated research viewers and screenshots
+
+# Duplicate backend folder - root backend is the actual implementation
+/frontend/backend/
+
+# Duplicate documentation
+/frontend/DEMO.md
+
+# Duplicate avatar model - app uses frontend/public/models/
+/avatar/test-avatar.glb
+
+# Generated research viewers and screenshots
+/docs/research/isl500/*_viewer.html
+/docs/research/isl500/frame_*.jpg
+
+# Generated landmark overlay images
+/docs/research/isl500/hello_landmark_overlay/

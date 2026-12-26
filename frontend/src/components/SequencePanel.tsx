@@ -1,11 +1,12 @@
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { DEMO_GLOSSES, DEMO_TEXT, SPEED_OPTIONS } from "../config";
 import {
   ApiError,
   fetchGloss,
   fetchHealth,
-  fetchSequence,
+  fetchLandmarkCatalog,
+  fetchLandmarks,
   transcribeAudio,
 } from "../services/api";
 import { useAudioRecorder } from "../hooks/useAudioRecorder";
@@ -14,9 +15,14 @@ import {
   MAX_TEXT_LENGTH,
   parseGlossInput,
 } from "../services/glossInput";
+import {
+  matchSigns,
+  resolveSigns,
+  type ResolvedSign,
+} from "../services/landmarkSequence";
 import type { PlaybackSnapshot } from "../three/sequencePlayer";
 import type { Viewport } from "../three/Viewport";
-import type { PlanItem, SequencePlan } from "../types/sequence";
+import type { ArmMode } from "../three/retargeting/avatarRetargeter";
 import type { TranslationResult } from "../types/translation";
 import MappingReport from "./MappingReport";
 
@@ -25,11 +31,6 @@ interface SequencePanelProps {
 }
 
 type InputMode = "text" | "gloss";
-
-const REASON_TEXT = {
-  no_sign: "no sign in the library",
-  no_animation: "sign has no animation",
-} as const;
 
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
@@ -72,18 +73,28 @@ function playButtonLabel(
   }
 }
 
-function describeItem(item: PlanItem): string {
-  if (item.status === "missing") {
-    const reason = item.reason
-      ? REASON_TEXT[item.reason]
-      : "unsupported";
-
-    return `No validated sign for ${item.gloss} (${reason}). It is skipped.`;
+function describeSign(
+  item: ResolvedSign,
+  snapshot: PlaybackSnapshot | null,
+): string {
+  if (item.status === "unavailable") {
+    return `${item.label}: unavailable, no ISL500 data. Skipped.`;
   }
 
-  return item.validated
-    ? item.gloss
-    : `${item.gloss}: placeholder, not validated`;
+  if (item.status === "failed") {
+    return `${item.label}: could not be loaded (${item.message}) Skipped.`;
+  }
+
+  const current = snapshot?.currentPosition ?? null;
+  let progress = "waiting";
+
+  if (snapshot?.state === "finished") progress = "played";
+  else if (current !== null && item.position < current) progress = "played";
+  else if (current === item.position) {
+    progress = snapshot?.state === "paused" ? "paused" : "playing";
+  }
+
+  return `${item.label}: ${item.sign}, ${progress}`;
 }
 
 export default function SequencePanel({
@@ -96,7 +107,13 @@ export default function SequencePanel({
   const [translation, setTranslation] =
     useState<TranslationResult | null>(null);
 
-  const [plan, setPlan] = useState<SequencePlan | null>(null);
+  const [signs, setSigns] = useState<ResolvedSign[] | null>(null);
+
+  // True while something is loaded that the playback controls can drive.
+  const [hasPlayback, setHasPlayback] = useState(false);
+
+  // Only the newest load may touch the avatar.
+  const request = useRef<AbortController | null>(null);
 
   const [snapshot, setSnapshot] =
     useState<PlaybackSnapshot | null>(null);
@@ -104,6 +121,16 @@ export default function SequencePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // ISL500 landmark playback state.
+  const [landmarkSign, setLandmarkSign] = useState("Water");
+  const [landmarkBusy, setLandmarkBusy] = useState(false);
+  const [landmarkError, setLandmarkError] =
+    useState<string | null>(null);
+
+  // Both arms by default, so two-handed signs are not cut in half.
+  const [landmarkArmMode, setLandmarkArmMode] =
+    useState<ArmMode>("both");
 
   const {
     recording,
@@ -139,6 +166,23 @@ export default function SequencePanel({
 
     return viewport.subscribePlayback(setSnapshot);
   }, [viewport]);
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  /** Cancels any load in progress and stops the avatar. */
+  function beginLoad(): AbortSignal {
+    request.current?.abort();
+    request.current = new AbortController();
+
+    viewport?.stopLandmarkPlayback();
+    setHasPlayback(false);
+    setSigns(null);
+    setError(null);
+    setNotice(null);
+    setLandmarkError(null);
+
+    return request.current.signal;
+  }
 
   // Check Whisper readiness immediately and every five seconds.
   useEffect(() => {
@@ -294,9 +338,9 @@ export default function SequencePanel({
     try {
       const result = await transcribeAudio(selectedAudio);
 
+      beginLoad();
       setTextInput(result.text);
       setTranslation(null);
-      setPlan(null);
 
       if (result.low_confidence) {
         setTranscriptionInfo(
@@ -324,9 +368,81 @@ export default function SequencePanel({
     }
   }
 
+  // Change the experimental arm selection.
+  function handleArmModeChange(value: string) {
+    const nextMode = value as ArmMode;
+
+    setLandmarkArmMode(nextMode);
+
+    if (viewport) {
+      viewport.setLandmarkArmMode(nextMode);
+    }
+  }
+
+  // Load and play an ISL500 landmark sequence.
+  async function handleLandmarkTest() {
+    if (!viewport || landmarkBusy) return;
+
+    const sign = landmarkSign.trim();
+
+    if (!sign) {
+      setLandmarkError("Enter a dataset sign name.");
+      return;
+    }
+
+    const signal = beginLoad();
+    setTranslation(null);
+    setLandmarkBusy(true);
+
+    try {
+      const data = await fetchLandmarks(sign, signal);
+      if (signal.aborted) return;
+
+      const loaded = viewport.loadLandmarkSequence(data);
+
+      if (!loaded) {
+        throw new Error(
+          "Avatar retargeter could not initialize.",
+        );
+      }
+
+      // Apply the selected arm mode before playback.
+      const modeApplied =
+        viewport.setLandmarkArmMode(landmarkArmMode);
+
+      if (!modeApplied) {
+        throw new Error(
+          "Could not apply the selected arm mode.",
+        );
+      }
+
+      const started = viewport.playLandmarkSequence();
+
+      if (!started) {
+        throw new Error(
+          "Could not start landmark playback.",
+        );
+      }
+
+      setHasPlayback(true);
+      setNotice(
+        `Playing experimental ISL500 landmark sequence: ${data.sign} (${landmarkArmMode} arm mode).`,
+      );
+    } catch (err) {
+      if (signal.aborted) return;
+      setLandmarkError(
+        err instanceof Error
+          ? err.message
+          : "Landmark playback failed.",
+      );
+    } finally {
+      setLandmarkBusy(false);
+    }
+  }
+
   // Translate text or build a sequence from glosses.
   async function handleBuild() {
-    if (!viewport) return;
+    if (!viewport || busy || landmarkBusy) return;
 
     setError(null);
     setNotice(null);
@@ -368,51 +484,57 @@ export default function SequencePanel({
       }
     }
 
+    const signal = beginLoad();
+    setTranslation(null);
     setBusy(true);
 
     try {
       let glosses = typedGlosses;
 
       if (mode === "text") {
-        const result = await fetchGloss(text);
+        const result = await fetchGloss(text, signal);
+        if (signal.aborted) return;
 
         setTranslation(result);
+        glosses = result.glosses;
 
-        if (result.glosses.length === 0) {
-          setPlan(null);
-          setNotice(
-            "There was nothing to translate in that text.",
-          );
+        if (glosses.length === 0) {
+          setNotice("There was nothing to translate in that text.");
           return;
         }
-
-        glosses = result.glosses;
-      } else {
-        setTranslation(null);
       }
 
-      const newPlan = await fetchSequence(glosses);
+      const catalog = await fetchLandmarkCatalog(signal);
+      const resolved = await resolveSigns(
+        matchSigns(glosses, catalog),
+        fetchLandmarks,
+        signal,
+      );
+      if (signal.aborted) return;
 
-      setPlan(newPlan);
+      setSigns(resolved);
 
-      const loaded = viewport.loadSequence(newPlan.items);
+      const clips = resolved.flatMap((item) =>
+        item.status === "ready"
+          ? [{ position: item.position, data: item.data }]
+          : [],
+      );
 
-      if (loaded && loaded.skippedClips.length > 0) {
-        setNotice(
-          `These animations are missing from the avatar file and were skipped: ${loaded.skippedClips.join(", ")}.`,
-        );
+      if (clips.length === 0) {
+        setNotice("None of these words could be played.");
+        return;
       }
 
-      if (!loaded || loaded.playableCount === 0) {
-        setNotice(
-          (previous) =>
-            previous ?? "None of these has a playable sign.",
-        );
-      } else {
-        viewport.play();
+      viewport.setLandmarkArmMode(landmarkArmMode);
+
+      if (!viewport.loadLandmarkSequences(clips)) {
+        throw new Error("The avatar could not load the signs.");
       }
+
+      setHasPlayback(true);
+      viewport.play();
     } catch (err) {
-      setPlan(null);
+      if (signal.aborted) return;
 
       setError(
         err instanceof ApiError
@@ -434,26 +556,25 @@ export default function SequencePanel({
     }
   }
 
-  const playable =
-    plan !== null &&
-    plan.items.some((item) => item.status === "ok");
-
   const speed = snapshot?.speed ?? 1;
-  const total = plan?.items.length ?? 0;
+  const current = signs?.find(
+    (item) => item.position === snapshot?.currentPosition,
+  );
 
   let statusText = "";
 
-  if (snapshot && plan && playable) {
-    const current = plan.items.find(
-      (item) => item.position === snapshot.currentPosition,
-    );
-
-    if (snapshot.state === "playing" && current) {
-      statusText = `Playing sign ${current.position + 1} of ${total}: ${current.gloss}`;
+  if (hasPlayback && snapshot) {
+    if (snapshot.state === "playing") {
+      statusText = current
+        ? `Playing sign ${current.position + 1} of ${signs?.length}: ${current.sign}`
+        : "Playing";
     } else if (snapshot.state === "paused") {
       statusText = "Paused";
     } else if (snapshot.state === "finished") {
-      statusText = "Finished";
+      const played = signs?.filter((item) => item.status === "ready").length;
+      statusText = signs
+        ? `Finished. Played ${played} of ${signs.length}.`
+        : "Finished";
     }
   }
 
@@ -469,43 +590,11 @@ export default function SequencePanel({
       aria-label="Sign sequence"
       className="sequence-panel"
     >
-      <h2>English to signs (developer test)</h2>
-
-      <p className="notice">
-        Every sign here is{" "}
-        <strong>an unvalidated placeholder</strong> using
-        generic animations of a test robot. These are{" "}
-        <strong>not ISL signs</strong>.
-      </p>
-
-      <fieldset className="mode-switch">
-        <legend>Input</legend>
-
-        <label>
-          <input
-            type="radio"
-            name="mode"
-            checked={mode === "text"}
-            onChange={() => setMode("text")}
-          />
-          English text
-        </label>
-
-        <label>
-          <input
-            type="radio"
-            name="mode"
-            checked={mode === "gloss"}
-            onChange={() => setMode("gloss")}
-          />
-          Glosses (developer)
-        </label>
-      </fieldset>
+      <div className="card">
+      <h2>1. Speak or type</h2>
 
       {mode === "text" && (
         <div className="audio-recorder">
-          <h3>Speech input</h3>
-
           <p role="status">
             {asrReady
               ? "Speech recognition is ready."
@@ -637,132 +726,188 @@ export default function SequencePanel({
 
       <button
         type="button"
+        className="primary"
         onClick={() => void handleBuild()}
-        disabled={!viewport || busy}
+        disabled={!viewport || busy || landmarkBusy}
       >
-        {busy ? "Working…" : buildLabel}
+        {busy ? "Working..." : buildLabel}
       </button>
 
       {!viewport && (
-        <p>Waiting for the avatar to load…</p>
+        <p>Waiting for the avatar to load...</p>
       )}
 
       {error && (
         <div role="alert" className="panel-error">
           <p>{error}</p>
-
-          <button
-            type="button"
-            onClick={() => void handleBuild()}
-            disabled={!viewport || busy}
-          >
-            Try again
-          </button>
         </div>
       )}
 
       {notice && <p role="status">{notice}</p>}
+      </div>
+
+      <div className="card">
+      <h2>2. Watch the signs</h2>
+
+      {!signs && !hasPlayback && (
+        <p className="hint">Your sign sequence and playback controls appear here.</p>
+      )}
 
       {mode === "text" && translation && (
         <MappingReport translation={translation} />
       )}
 
-      {plan && (
-        <>
-          <ol
-            className="gloss-list"
-            aria-label="Gloss sequence"
-          >
-            {plan.items.map((item) => {
-              const isCurrent =
-                snapshot?.currentPosition === item.position &&
-                snapshot.state !== "idle";
+      {signs && (
+        <ol className="gloss-list" aria-label="Sign sequence results">
+          {signs.map((item) => {
+            const isCurrent =
+              snapshot?.currentPosition === item.position &&
+              snapshot.state !== "finished";
 
-              return (
-                <li
-                  key={item.position}
-                  aria-current={
-                    isCurrent ? "step" : undefined
-                  }
-                  className={`${isCurrent ? "current" : ""} ${
-                    item.status === "missing" ? "missing" : ""
-                  }`}
-                >
-                  <span
-                    className="marker"
-                    aria-hidden="true"
-                  >
-                    {isCurrent
-                      ? "▶"
-                      : item.status === "missing"
-                        ? "⚠"
-                        : ""}
-                  </span>
-
-                  <span>{describeItem(item)}</span>
-                </li>
-              );
-            })}
-          </ol>
-
-          {plan.missing_count > 0 && (
-            <p>
-              {plan.missing_count} sign
-              {plan.missing_count === 1
-                ? " was"
-                : "s were"}{" "}
-              not available and skipped. Nothing was
-              substituted.
-            </p>
-          )}
-
-          {playable && (
-            <div className="sequence-controls">
-              <button
-                type="button"
-                onClick={handlePlayPause}
+            return (
+              <li
+                key={item.position}
+                aria-current={isCurrent ? "step" : undefined}
+                className={`${isCurrent ? "current" : ""} ${
+                  item.status === "ready" ? "" : "missing"
+                }`}
               >
-                {playButtonLabel(snapshot)}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => viewport?.restart()}
-              >
-                Restart
-              </button>
-
-              <label htmlFor="speed-select">
-                Speed
-              </label>
-
-              <select
-                id="speed-select"
-                value={speed}
-                onChange={(event) =>
-                  viewport?.setSpeed(
-                    Number(event.target.value),
-                  )
-                }
-              >
-                {SPEED_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}×
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <p
-            role="status"
-            aria-live="polite"
-            className="playback-status"
-          >
-            {statusText}
-          </p>
-        </>
+                <span className="marker" aria-hidden="true">
+                  {isCurrent ? "▶" : item.status === "ready" ? "" : "⚠"}
+                </span>
+                <span>{describeSign(item, snapshot)}</span>
+              </li>
+            );
+          })}
+        </ol>
       )}
+
+      {hasPlayback && (
+        <div className="sequence-controls">
+          <button type="button" onClick={handlePlayPause}>
+            {playButtonLabel(snapshot)}
+          </button>
+
+          <button type="button" onClick={() => viewport?.restart()}>
+            Restart
+          </button>
+
+          <label htmlFor="speed-select">Speed</label>
+
+          <select
+            id="speed-select"
+            value={speed}
+            onChange={(event) =>
+              viewport?.setSpeed(Number(event.target.value))
+            }
+          >
+            {SPEED_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}x
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <p role="status" aria-live="polite" className="playback-status">
+        {statusText}
+      </p>
+      </div>
+
+      <details className="card">
+        <summary>Developer tools</summary>
+
+      <fieldset className="mode-switch">
+        <legend>Input</legend>
+
+        <label>
+          <input
+            type="radio"
+            name="mode"
+            checked={mode === "text"}
+            onChange={() => setMode("text")}
+          />
+          English text
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="mode"
+            checked={mode === "gloss"}
+            onChange={() => setMode("gloss")}
+          />
+          Glosses (developer)
+        </label>
+      </fieldset>
+
+      {/* ISL500 landmark test panel */}
+      <section className="landmark-test-panel">
+        <h3>Test a single dataset sign</h3>
+
+        <p>
+          Load a sign's body landmarks from the ISL500
+          dataset and test the avatar's experimental
+          arm retargeting.
+        </p>
+
+        <label htmlFor="landmark-sign">
+          Dataset sign
+        </label>
+
+        <input
+          id="landmark-sign"
+          type="text"
+          value={landmarkSign}
+          onChange={(event) =>
+            setLandmarkSign(event.target.value)
+          }
+          placeholder="Example: Water"
+          disabled={landmarkBusy || busy}
+        />
+
+        <label htmlFor="landmark-arm-mode">
+          Arm retargeting mode
+        </label>
+
+        <select
+          id="landmark-arm-mode"
+          value={landmarkArmMode}
+          onChange={(event) =>
+            handleArmModeChange(event.target.value)
+          }
+          disabled={landmarkBusy || busy}
+        >
+          <option value="right">Right arm only</option>
+          <option value="left">Left arm only</option>
+          <option value="both">Both arms</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={() => void handleLandmarkTest()}
+          disabled={!viewport || landmarkBusy || busy}
+        >
+          {landmarkBusy
+            ? "Loading..."
+            : "Load and Play Dataset Sign"}
+        </button>
+
+        {landmarkError && (
+          <p role="alert" className="panel-error">
+            {landmarkError}
+          </p>
+        )}
+
+        <p>
+          Experimental landmark-driven playback.
+          This is not yet validated Indian Sign Language
+          animation.
+        </p>
+      </section>
+
+      </details>
     </section>
   );
 }
